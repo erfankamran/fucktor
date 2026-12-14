@@ -1,0 +1,6 @@
+{
+  "name": "فاکتورپرو",
+  "description": "سامانه همراه صدور سریع فاکتور و پیش‌فاکتور، مدیریت مشتریان، کالاها و ساخت PDF در موبایل",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

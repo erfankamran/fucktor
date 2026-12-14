@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+@layer base {
+  *, ::before, ::after {
+    font-family: 'Morabba', 'Rubik', 'Vazirmatn', Tahoma, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  html, body {
+    font-family: 'Morabba', 'Rubik', 'Vazirmatn', Tahoma, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    letter-spacing: 0;
+  }
+
+  [dir="rtl"] *, .persian-text {
+    letter-spacing: 0 !important;
+  }
+
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+.font-shabnam {
+  font-family: 'Morabba', 'Rubik', 'Vazirmatn', Tahoma, sans-serif !important;
+}
+
+.font-nazanin {
+  font-family: 'Morabba', 'Rubik', 'Vazirmatn', Tahoma, sans-serif !important;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+  body {
+    background: white !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  #printable-invoice, #printable-invoice * {
+    visibility: visible;
+  }
+  #printable-invoice {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    box-shadow: none !important;
+    background: white !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Custom pastel scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f5f2fc;
+}
+::-webkit-scrollbar-thumb {
+  background: #d5ccf2;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b8aae8;
+}
+
