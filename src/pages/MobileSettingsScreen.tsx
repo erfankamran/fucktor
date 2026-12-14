@@ -39,7 +39,7 @@ export const MobileSettingsScreen: React.FC = () => {
   const [address, setAddress] = useState(business.address);
   const [nationalId, setNationalId] = useState(business.nationalId || '');
   const [economicCode, setEconomicCode] = useState(business.economicCode || '');
-  const [bankName, setBankName] = useState(business.bankName || 'بانک ملت');
+  const [bankName, setBankName] = useState(business.bankName || '');
   const [cardNumber, setCardNumber] = useState(business.cardNumber || '');
   const [shabaNumber, setShabaNumber] = useState(business.shabaNumber || '');
 
@@ -130,26 +130,26 @@ export const MobileSettingsScreen: React.FC = () => {
 
       <form onSubmit={handleSave} className="space-y-4">
         {/* Currency Notice Card */}
-        <div className="bg-blue-50/80 p-3.5 rounded-2xl border border-blue-100 flex items-center justify-between">
+        <div className="bg-[#F5F2FF] p-3.5 rounded-2xl border border-[#E3DAF9] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-xs">
+            <div className="w-8 h-8 rounded-xl bg-[#7261DF] text-white flex items-center justify-center font-black text-xs">
               ریال
             </div>
             <div>
-              <h3 className="text-xs font-bold text-blue-900">واحد پول رسمی: ریال ایران</h3>
-              <p className="text-[10px] text-blue-700">تمامی فاکتورها، ارقام و فایل‌های PDF با ریال محاسبه می‌گردند</p>
+              <h3 className="text-xs font-bold text-[#241D42]">واحد پول رسمی: ریال ایران</h3>
+              <p className="text-[10px] text-[#5F5586]">تمامی فاکتورها، ارقام و فایل‌های PDF با ریال محاسبه می‌گردند</p>
             </div>
           </div>
-          <span className="text-[11px] font-mono font-bold bg-white text-blue-700 px-2 py-1 rounded-lg border border-blue-200">
+          <span className="text-[11px] font-mono font-bold bg-white text-[#5342B8] px-2 py-1 rounded-lg border border-[#DDD4FA]">
             IRR
           </span>
         </div>
 
         {/* Business Profile Section */}
-        <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-2xs space-y-3">
-          <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
-            <Building2 className="w-4 h-4 text-blue-600" />
-            <h2 className="text-xs font-bold text-slate-900">مشخصات فروشنده در فاکتور</h2>
+        <div className="bg-white p-4 rounded-3xl border border-[#ECE7F8] shadow-2xs space-y-3">
+          <div className="flex items-center gap-2 pb-2 border-b border-[#F4F0FC]">
+            <Building2 className="w-4 h-4 text-[#5B49C6]" />
+            <h2 className="text-xs font-bold text-[#241D42]">مشخصات فروشنده در فاکتور</h2>
           </div>
 
           <div>
@@ -159,9 +159,10 @@ export const MobileSettingsScreen: React.FC = () => {
             <input
               type="text"
               required
+              placeholder="مثال: فروشگاه مرکزی..."
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 font-bold"
+              className="w-full px-3 py-2.5 rounded-xl border border-[#E6E0F5] text-xs focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF] font-bold"
             />
           </div>
 
@@ -172,9 +173,10 @@ export const MobileSettingsScreen: React.FC = () => {
             <input
               type="text"
               required
+              placeholder="۰۲۱-..."
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-left"
+              className="w-full px-3 py-2.5 rounded-xl border border-[#E6E0F5] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF] text-left"
               dir="ltr"
             />
           </div>
@@ -188,7 +190,7 @@ export const MobileSettingsScreen: React.FC = () => {
                 type="text"
                 value={nationalId}
                 onChange={(e) => setNationalId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-left"
+                className="w-full px-3 py-2.5 rounded-xl border border-[#E6E0F5] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF] text-left"
                 dir="ltr"
               />
             </div>
@@ -201,7 +203,7 @@ export const MobileSettingsScreen: React.FC = () => {
                 type="text"
                 value={economicCode}
                 onChange={(e) => setEconomicCode(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 text-left"
+                className="w-full px-3 py-2.5 rounded-xl border border-[#E6E0F5] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF] text-left"
                 dir="ltr"
               />
             </div>
@@ -215,17 +217,17 @@ export const MobileSettingsScreen: React.FC = () => {
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+              className="w-full px-3 py-2.5 rounded-xl border border-[#E6E0F5] text-xs focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF]"
             />
           </div>
         </div>
 
         {/* STAMP & SIGNATURE SECTION */}
-        <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+        <div className="bg-white p-4 rounded-3xl border border-[#ECE7F8] shadow-2xs space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-[#F4F0FC]">
             <div className="flex items-center gap-2">
-              <Stamp className="w-4 h-4 text-blue-600" />
-              <h2 className="text-xs font-bold text-slate-900">تنظیمات مهر و امضای رسمی</h2>
+              <Stamp className="w-4 h-4 text-[#5B49C6]" />
+              <h2 className="text-xs font-bold text-[#241D42]">تنظیمات مهر و امضای رسمی</h2>
             </div>
             <span className="text-[10px] text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md font-bold">
               چاپ در فاکتور
@@ -251,7 +253,7 @@ export const MobileSettingsScreen: React.FC = () => {
                   type="checkbox"
                   checked={showStampByDefault}
                   onChange={(e) => setShowStampByDefault(e.target.checked)}
-                  className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
+                  className="w-4 h-4 rounded accent-[#7261DF]"
                 />
               </label>
             </div>
@@ -280,7 +282,7 @@ export const MobileSettingsScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => stampInputRef.current?.click()}
-                  className="w-full py-1.5 px-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-[11px] font-bold transition-all flex items-center justify-center gap-1 shadow-xs"
+                  className="w-full py-1.5 px-2.5 rounded-xl bg-[#7261DF] hover:bg-[#6250D0] active:scale-95 text-white text-[11px] font-bold transition-all flex items-center justify-center gap-1 shadow-xs"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   <span>بارگذاری مهر دلخواه</span>
@@ -335,7 +337,7 @@ export const MobileSettingsScreen: React.FC = () => {
                   type="checkbox"
                   checked={showSignatureByDefault}
                   onChange={(e) => setShowSignatureByDefault(e.target.checked)}
-                  className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
+                  className="w-4 h-4 rounded accent-[#7261DF]"
                 />
               </label>
             </div>
@@ -364,7 +366,7 @@ export const MobileSettingsScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => signatureInputRef.current?.click()}
-                  className="w-full py-1.5 px-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-[11px] font-bold transition-all flex items-center justify-center gap-1 shadow-xs"
+                  className="w-full py-1.5 px-2.5 rounded-xl bg-[#7261DF] hover:bg-[#6250D0] active:scale-95 text-white text-[11px] font-bold transition-all flex items-center justify-center gap-1 shadow-xs"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   <span>بارگذاری امضای دلخواه</span>
@@ -402,16 +404,16 @@ export const MobileSettingsScreen: React.FC = () => {
         </div>
 
         {/* Bank & Payment Accounts (Core Entity) */}
-        <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-2xs space-y-3">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+        <div className="bg-white p-4 rounded-3xl border border-[#ECE7F8] shadow-2xs space-y-3">
+          <div className="flex items-center justify-between pb-2 border-b border-[#F4F0FC]">
             <div className="flex items-center gap-2">
-              <Landmark className="w-4 h-4 text-blue-600" />
-              <h2 className="text-xs font-bold text-slate-900">حساب‌ها و کارت‌های بانکی فروشنده</h2>
+              <Landmark className="w-4 h-4 text-[#5B49C6]" />
+              <h2 className="text-xs font-bold text-[#241D42]">حساب‌ها و کارت‌های بانکی فروشنده</h2>
             </div>
             <button
               type="button"
               onClick={() => navigate('payment-accounts')}
-              className="text-xs text-blue-600 hover:text-blue-700 font-bold flex items-center gap-1 bg-blue-50 px-2.5 py-1 rounded-lg"
+              className="text-xs text-[#5342B8] hover:text-[#3A2B96] font-bold flex items-center gap-1 bg-[#F4F0FC] px-2.5 py-1 rounded-lg"
             >
               <span>مدیریت کامل ({toPersianDigits(paymentAccounts.length)})</span>
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -481,7 +483,10 @@ export const MobileSettingsScreen: React.FC = () => {
                 کاربران و اپراتورهای سامانه ({toPersianDigits(users.length)})
               </h2>
               <p className="text-[11px] text-[#6A608E] truncate mt-0.5">
-                کاربر فعال: {user.name} · {user.role}
+                کاربر فعال:{' '}
+                {user.name
+                  ? `${user.name}${user.role ? ` · ${user.role}` : ''}`
+                  : 'کاربری انتخاب نشده'}
               </p>
             </div>
           </div>
@@ -525,9 +530,11 @@ export const MobileSettingsScreen: React.FC = () => {
             </label>
             <input
               type="number"
+              min={0}
+              max={100}
               value={taxRate}
-              onChange={(e) => setTaxRate(Number(e.target.value))}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-400/30 focus:border-slate-900"
+              onChange={(e) => setTaxRate(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
+              className="w-full px-3 py-2.5 rounded-xl border border-[#E6E0F5] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF]"
             />
           </div>
         </div>
@@ -542,15 +549,15 @@ export const MobileSettingsScreen: React.FC = () => {
         </button>
       </form>
 
-      {/* Reset to Mock Data */}
+      {/* Reset / Clear Data (Preserve Stamp & Signature) */}
       <div className="pt-2">
         <button
           type="button"
           onClick={handleResetData}
-          className="w-full py-3 px-4 rounded-2xl border border-dashed border-slate-300 hover:bg-slate-100 active:scale-95 text-slate-600 font-bold text-xs transition-all flex items-center justify-center gap-1.5"
+          className="w-full py-3 px-4 rounded-2xl border border-dashed border-[#D3C7FA] hover:bg-[#F4F0FC] active:scale-95 text-[#5342B8] font-bold text-xs transition-all flex items-center justify-center gap-1.5"
         >
-          <RotateCcw className="w-4 h-4 text-slate-500" />
-          <span>بارگذاری و بازنشانی داده‌های نمونه اولیه (با واحد ریال)</span>
+          <RotateCcw className="w-4 h-4 text-[#7261DF]" />
+          <span>پاکسازی و بازنشانی داده‌های برنامه (حفظ مهر و امضا)</span>
         </button>
       </div>
 
@@ -565,9 +572,9 @@ export const MobileSettingsScreen: React.FC = () => {
         isOpen={isResetSheetOpen}
         onClose={() => setIsResetSheetOpen(false)}
         onConfirm={() => resetToMockData()}
-        title="بازنشانی اطلاعات برنامه"
-        description="آیا از بازگرداندن تمام فاکتورها، پیش‌فاکتورها، مشتریان، محصولات و تنظیمات به حالت اولیه اطمینان دارید؟"
-        confirmLabel="بازنشانی اطلاعات"
+        title="پاکسازی اطلاعات برنامه"
+        description="تمام فاکتورها، پیش‌فاکتورها، مشتریان، کالاها و حساب‌های بانکی پاک می‌شوند اما اطلاعات مهر و امضای شما حفظ خواهد شد. ادامه می‌دهید؟"
+        confirmLabel="پاکسازی اطلاعات"
       />
     </div>
   );

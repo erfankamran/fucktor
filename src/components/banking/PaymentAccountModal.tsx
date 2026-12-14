@@ -175,8 +175,12 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
       updatedAt: editingAccount?.updatedAt || '',
     };
 
-    onSave(payload);
-    onClose();
+    try {
+      onSave(payload);
+      onClose();
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'خطا در ذخیره اطلاعات حساب');
+    }
   };
 
   return (
@@ -186,9 +190,9 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
         dir="rtl"
       >
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div className="p-4 sm:p-5 border-b border-[#ECE7F8] flex items-center justify-between bg-[#FAF8FF]">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#ECE6FE] text-[#5B49C6] flex items-center justify-center">
               {type === 'bank_card' ? (
                 <CreditCard className="w-5 h-5" />
               ) : (
@@ -196,17 +200,17 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
               )}
             </div>
             <div>
-              <h3 className="font-black text-slate-900 text-sm sm:text-base">
+              <h3 className="font-black text-[#241D42] text-sm sm:text-base">
                 {isEditing ? 'ویرایش اطلاعات حساب یا کارت' : 'افزودن حساب یا کارت بانکی'}
               </h3>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-[11px] text-[#6A608E] mt-0.5">
                 ذخیره اطلاعات واریز جهت نمایش شفاف در فاکتورها و پیش‌فاکتورها
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 active:scale-95 transition-all"
+            className="w-8 h-8 rounded-full bg-[#F4F0FC] text-[#5342B8] flex items-center justify-center hover:bg-[#ECE6FE] active:scale-95 transition-all"
             type="button"
           >
             <X className="w-4 h-4" />
@@ -223,8 +227,8 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
           )}
 
           {/* Progressive Question: "این اطلاعات مربوط به چیست؟" */}
-          <div className="bg-slate-50/90 p-3.5 rounded-2xl border border-slate-200/80 space-y-2">
-            <label className="block text-xs font-bold text-slate-700">
+          <div className="bg-[#FAF8FF] p-3.5 rounded-2xl border border-[#ECE7F8] space-y-2">
+            <label className="block text-xs font-bold text-[#4A426E]">
               این اطلاعات مربوط به چیست؟
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -236,8 +240,8 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
                 }}
                 className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 border ${
                   type === 'bank_account'
-                    ? 'bg-white text-blue-600 border-blue-500 shadow-xs ring-2 ring-blue-500/10'
-                    : 'bg-slate-100/70 text-slate-600 border-transparent hover:bg-slate-200/60'
+                    ? 'bg-white text-[#5342B8] border-[#7261DF] shadow-xs ring-2 ring-[#7261DF]/10'
+                    : 'bg-[#EFEBF9] text-[#6A608E] border-transparent hover:bg-[#E5DFF6]'
                 }`}
               >
                 <Landmark className="w-4 h-4" />
@@ -252,8 +256,8 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
                 }}
                 className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 border ${
                   type === 'bank_card'
-                    ? 'bg-white text-blue-600 border-blue-500 shadow-xs ring-2 ring-blue-500/10'
-                    : 'bg-slate-100/70 text-slate-600 border-transparent hover:bg-slate-200/60'
+                    ? 'bg-white text-[#5342B8] border-[#7261DF] shadow-xs ring-2 ring-[#7261DF]/10'
+                    : 'bg-[#EFEBF9] text-[#6A608E] border-transparent hover:bg-[#E5DFF6]'
                 }`}
               >
                 <CreditCard className="w-4 h-4" />
@@ -278,7 +282,7 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
                     ? 'مثال: حساب اصلی شرکت، حساب جاری ملت'
                     : 'مثال: کارت فروشگاه، کارت واریز سریع'
                 }
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
+                className="w-full px-3.5 py-2.5 bg-[#FAF8FE] border border-[#E6E0F5] rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:border-[#7261DF] focus:ring-2 focus:ring-[#7261DF]/20 outline-none transition-all"
                 required
               />
             </div>
@@ -300,7 +304,7 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
                         setBankName(e.target.value);
                       }
                     }}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all cursor-pointer"
+                    className="w-full px-3.5 py-2.5 bg-[#FAF8FE] border border-[#E6E0F5] rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:border-[#7261DF] focus:ring-2 focus:ring-[#7261DF]/20 outline-none transition-all cursor-pointer"
                   >
                     {IRANIAN_BANKS.map((bank) => (
                       <option key={bank.id} value={bank.name}>
@@ -317,16 +321,16 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
                     value={bankName}
                     onChange={(e) => setBankName(e.target.value)}
                     placeholder="نام بانک را بنویسید..."
-                    className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:border-blue-500 outline-none"
+                    className="flex-1 px-3.5 py-2.5 bg-[#FAF8FE] border border-[#E6E0F5] rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:border-[#7261DF] outline-none"
                     autoFocus
                   />
                   <button
                     type="button"
                     onClick={() => {
                       setIsCustomBank(false);
-                      setBankName('بانک ملت');
+                      setBankName(IRANIAN_BANKS[0]?.name || 'بانک ملت');
                     }}
-                    className="px-2.5 py-1 text-[11px] text-slate-500 hover:text-slate-800 underline"
+                    className="px-2.5 py-1 text-[11px] text-[#6A608E] hover:text-[#231942] underline"
                   >
                     لیست بانک‌ها
                   </button>
@@ -345,7 +349,7 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
               value={accountHolderName}
               onChange={(e) => setAccountHolderName(e.target.value)}
               placeholder="مثال: شرکت فناوری اطلاعات پارس نوین یا نام شخص"
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:border-blue-500 outline-none"
+              className="w-full px-3.5 py-2.5 bg-[#FAF8FE] border border-[#E6E0F5] rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:border-[#7261DF] outline-none"
               required
             />
           </div>
@@ -353,7 +357,7 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
           {/* TYPE-SPECIFIC FIELDS */}
           {type === 'bank_card' ? (
             /* Bank Card Fields */
-            <div className="space-y-3 bg-blue-50/50 p-4 rounded-2xl border border-blue-100">
+            <div className="space-y-3 bg-[#F5F2FF]/70 p-4 rounded-2xl border border-[#E6E0F5]">
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs font-bold text-slate-800">
@@ -371,22 +375,22 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
                   onChange={handleCardNumberChange}
                   placeholder="مثال: ۶۰۳۷۹۹۱۲۳۴۵۶۷۸۹۰"
                   maxLength={19}
-                  className="w-full px-3.5 py-2.5 bg-white border border-blue-200 rounded-xl text-xs sm:text-sm font-mono tracking-wider text-slate-800 text-left focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
+                  className="w-full px-3.5 py-2.5 bg-white border border-[#DCD4F5] rounded-xl text-xs sm:text-sm font-mono tracking-wider text-slate-800 text-left focus:border-[#7261DF] focus:ring-2 focus:ring-[#7261DF]/20 outline-none transition-all"
                   dir="ltr"
                   required
                 />
                 {/* Formatted live preview */}
                 {cardNumber.length > 0 && (
-                  <div className="mt-1.5 flex items-center justify-between text-xs text-blue-700 font-mono">
+                  <div className="mt-1.5 flex items-center justify-between text-xs text-[#5342B8] font-mono">
                     <span className="text-[11px] text-slate-500">نمایش در فاکتور:</span>
-                    <span className="font-bold tracking-widest bg-white px-2 py-0.5 rounded border border-blue-200">
+                    <span className="font-bold tracking-widest bg-white px-2 py-0.5 rounded border border-[#DCD4F5]">
                       {formatCardNumber(cardNumber)}
                     </span>
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center gap-2 text-[11px] text-slate-500 bg-white/80 p-2.5 rounded-xl border border-blue-100/80">
+              <div className="flex items-center gap-2 text-[11px] text-slate-500 bg-white/80 p-2.5 rounded-xl border border-[#E6E0F5]">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>
                   <strong>امنیت تضمین‌شده:</strong> این سامانه هرگز اطلاعات حساس نظیر CVV2، تاریخ انقضا یا رمز دوم را ذخیره نمی‌کند.
@@ -395,7 +399,7 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
             </div>
           ) : (
             /* Bank Account Fields */
-            <div className="space-y-3.5 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+            <div className="space-y-3.5 bg-[#FAF8FE] p-4 rounded-2xl border border-[#E6E0F5]">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {/* Account Number */}
                 <div>
@@ -407,7 +411,7 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
                     value={accountNumber}
                     onChange={(e) => setAccountNumber(e.target.value)}
                     placeholder="مثال: ۴۵۲۱۸۹۰۱۲۳"
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-800 text-left focus:border-blue-500 outline-none"
+                    className="w-full px-3.5 py-2.5 bg-white border border-[#E6E0F5] rounded-xl text-xs font-mono text-slate-800 text-left focus:border-[#7261DF] outline-none"
                     dir="ltr"
                   />
                 </div>
@@ -420,7 +424,7 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
                   <select
                     value={accountType}
                     onChange={(e) => setAccountType(e.target.value as BankAccountType)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:border-blue-500 outline-none cursor-pointer"
+                    className="w-full px-3.5 py-2.5 bg-white border border-[#E6E0F5] rounded-xl text-xs font-medium text-slate-800 focus:border-[#7261DF] outline-none cursor-pointer"
                   >
                     <option value="current">جاری (چک‌دار / شرکت)</option>
                     <option value="short_term">کوتاه‌مدت</option>
@@ -449,15 +453,15 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
                     onChange={handleIbanChange}
                     placeholder="IRxxxxxxxxxxxxxxxxxxxxxxxx"
                     maxLength={26}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-mono tracking-wider text-slate-800 text-left focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none uppercase"
+                    className="w-full px-3.5 py-2.5 bg-white border border-[#E6E0F5] rounded-xl text-xs sm:text-sm font-mono tracking-wider text-slate-800 text-left focus:border-[#7261DF] focus:ring-2 focus:ring-[#7261DF]/20 outline-none uppercase"
                     dir="ltr"
                   />
                 </div>
                 {/* Formatted live preview */}
                 {iban.length > 0 && (
-                  <div className="mt-1.5 flex items-center justify-between text-xs text-blue-700 font-mono">
+                  <div className="mt-1.5 flex items-center justify-between text-xs text-[#5342B8] font-mono">
                     <span className="text-[11px] text-slate-500">نمایش با فرمت استاندارد:</span>
-                    <span className="font-bold tracking-wider bg-white px-2 py-0.5 rounded border border-slate-200" dir="ltr">
+                    <span className="font-bold tracking-wider bg-white px-2 py-0.5 rounded border border-[#E6E0F5]" dir="ltr">
                       {formatIban(iban)}
                     </span>
                   </div>
@@ -476,17 +480,17 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="مثال: حساب مخصوص واریزی‌های عمده، جهت واریز حواله پایا"
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:border-blue-500 outline-none"
+              className="w-full px-3.5 py-2.5 bg-[#FAF8FE] border border-[#E6E0F5] rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:border-[#7261DF] outline-none"
             />
           </div>
 
           {/* Is Default Checkbox */}
-          <label className="flex items-center gap-3 p-3 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200/80 cursor-pointer transition-colors">
+          <label className="flex items-center gap-3 p-3 bg-[#FAF8FE] hover:bg-[#F5F2FF] rounded-xl border border-[#E6E0F5] cursor-pointer transition-colors">
             <input
               type="checkbox"
               checked={isDefault}
               onChange={(e) => setIsDefault(e.target.checked)}
-              className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
+              className="w-4 h-4 rounded text-[#7261DF] focus:ring-[#7261DF]"
             />
             <div className="flex-1">
               <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
@@ -510,7 +514,7 @@ export const PaymentAccountModal: React.FC<PaymentAccountModalProps> = ({
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-95 rounded-xl shadow-md shadow-blue-600/20 transition-all flex items-center gap-1.5"
+              className="px-6 py-2.5 text-xs font-bold text-white bg-[#7261DF] hover:bg-[#6250D0] active:scale-95 rounded-xl shadow-md shadow-[#7261DF]/20 transition-all flex items-center gap-1.5"
             >
               <Check className="w-4 h-4" />
               <span>{isEditing ? 'ذخیره تغییرات' : 'افزودن و ذخیره'}</span>

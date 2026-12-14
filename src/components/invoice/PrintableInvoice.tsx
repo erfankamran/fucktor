@@ -81,7 +81,7 @@ export const StampSignatureBlock: React.FC<{
           )}
         </div>
         <div className="text-[9px] text-slate-700 font-bold border-t border-slate-200 pt-1 truncate">
-          {business.legalName || business.name}
+          {business.legalName || business.name || 'فروشنده'}
         </div>
       </div>
     </div>
@@ -156,11 +156,11 @@ export const PrintableInvoice: React.FC<PrintableInvoiceProps> = ({
               <img src={business.logoUrl} alt={business.name} className="h-9 object-contain mb-1" />
             )}
             <h1 className="text-base font-black text-slate-950 leading-snug">
-              {business.legalName || business.name}
+              {business.legalName || business.name || 'نام فروشنده ثبت نشده'}
             </h1>
-            <p className="text-[10px] text-slate-600">{business.type}</p>
+            {business.type && <p className="text-[10px] text-slate-600">{business.type}</p>}
             <p className="text-[10px] text-slate-600 font-mono">
-              تلفن: {business.phone}
+              تلفن: {business.phone || '---'}
               {business.registrationNumber ? ` | شماره ثبت: ${business.registrationNumber}` : ''}
             </p>
           </div>
@@ -203,12 +203,12 @@ export const PrintableInvoice: React.FC<PrintableInvoiceProps> = ({
           <div className="border border-slate-900 p-2.5 bg-slate-50/70">
             <div className="font-black text-slate-950 text-xs mb-1.5 flex items-center justify-between border-b border-slate-300 pb-1">
               <span>مشخصات فروشنده (عرضه‌کننده)</span>
-              <span className="text-[10px] font-normal text-slate-600 font-mono">تلفن: {business.phone}</span>
+              <span className="text-[10px] font-normal text-slate-600 font-mono">تلفن: {business.phone || '---'}</span>
             </div>
             <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-slate-800">
               <div>
                 <span className="text-slate-600">نام شخص / شرکت: </span>
-                <strong className="text-slate-950">{business.legalName || business.name}</strong>
+                <strong className="text-slate-950">{business.legalName || business.name || '---'}</strong>
               </div>
               <div>
                 <span className="text-slate-600">شماره اقتصادی: </span>
@@ -281,36 +281,44 @@ export const PrintableInvoice: React.FC<PrintableInvoiceProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-300">
-              {invoice.items.map((item, idx) => (
-                <tr key={item.id || idx} className="divide-x divide-x-reverse divide-slate-200">
-                  <td className="py-1.5 px-1.5 text-center font-mono text-slate-700">
-                    {formatPersianNumber(idx + 1)}
-                  </td>
-                  <td className="py-1.5 px-2 text-center font-mono text-slate-500 text-[9px]">
-                    {item.productId ? item.productId.slice(0, 8) : item.id ? item.id.slice(0, 8) : '---'}
-                  </td>
-                  <td className="py-1.5 px-2.5 font-bold text-slate-900">
-                    {item.title}
-                    {item.description && (
-                      <span className="block text-[9px] font-normal text-slate-500 mt-0.5">
-                        {item.description}
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-1.5 px-2 text-center font-mono">{formatPersianNumber(item.quantity)}</td>
-                  <td className="py-1.5 px-2 text-center text-slate-700">{item.unit || 'عدد'}</td>
-                  <td className="py-1.5 px-2 text-left font-mono">{formatCurrency(item.unitPrice, '')}</td>
-                  <td className="py-1.5 px-2 text-left font-mono">
-                    {formatCurrency(item.unitPrice * item.quantity, '')}
-                  </td>
-                  <td className="py-1.5 px-2 text-left font-mono text-slate-600">
-                    {item.discount ? formatCurrency(item.discount, '') : '۰'}
-                  </td>
-                  <td className="py-1.5 px-2.5 text-left font-mono font-bold text-slate-950">
-                    {formatCurrency(item.total, '')}
+              {invoice.items.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="py-4 text-center text-slate-400">
+                    هیچ قلمی در این سند ثبت نشده است
                   </td>
                 </tr>
-              ))}
+              ) : (
+                invoice.items.map((item, idx) => (
+                  <tr key={item.id || idx} className="divide-x divide-x-reverse divide-slate-200">
+                    <td className="py-1.5 px-1.5 text-center font-mono text-slate-700">
+                      {formatPersianNumber(idx + 1)}
+                    </td>
+                    <td className="py-1.5 px-2 text-center font-mono text-slate-500 text-[9px]">
+                      {item.productId ? item.productId.slice(0, 8) : item.id ? item.id.slice(0, 8) : '---'}
+                    </td>
+                    <td className="py-1.5 px-2.5 font-bold text-slate-900">
+                      {item.title}
+                      {item.description && (
+                        <span className="block text-[9px] font-normal text-slate-500 mt-0.5">
+                          {item.description}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-1.5 px-2 text-center font-mono">{formatPersianNumber(item.quantity)}</td>
+                    <td className="py-1.5 px-2 text-center text-slate-700">{item.unit || 'عدد'}</td>
+                    <td className="py-1.5 px-2 text-left font-mono">{formatCurrency(item.unitPrice, '')}</td>
+                    <td className="py-1.5 px-2 text-left font-mono">
+                      {formatCurrency(item.unitPrice * item.quantity, '')}
+                    </td>
+                    <td className="py-1.5 px-2 text-left font-mono text-slate-600">
+                      {item.discount ? formatCurrency(item.discount, '') : '۰'}
+                    </td>
+                    <td className="py-1.5 px-2.5 text-left font-mono font-bold text-slate-950">
+                      {formatCurrency(item.total, '')}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -409,8 +417,10 @@ export const PrintableInvoice: React.FC<PrintableInvoiceProps> = ({
           {business.logoUrl && (
             <img src={business.logoUrl} alt={business.name} className="h-9 object-contain mb-1" />
           )}
-          <h1 className="text-base font-black text-slate-950 leading-snug">{business.name}</h1>
-          <p className="text-[10px] text-slate-600">{business.type}</p>
+          <h1 className="text-base font-black text-slate-950 leading-snug">
+            {business.legalName || business.name || 'نام فروشنده ثبت نشده'}
+          </h1>
+          {business.type && <p className="text-[10px] text-slate-600">{business.type}</p>}
           {business.registrationNumber && (
             <p className="text-[9px] text-slate-500 font-mono">شماره ثبت: {business.registrationNumber}</p>
           )}
@@ -455,12 +465,12 @@ export const PrintableInvoice: React.FC<PrintableInvoiceProps> = ({
         <div className="border-b border-slate-400 p-2.5 bg-slate-100/70">
           <div className="font-black text-slate-950 text-xs mb-1.5 flex items-center justify-between border-b border-slate-300 pb-1">
             <span>مشخصات فروشنده (عرضه‌کننده)</span>
-            <span className="text-[10px] font-normal text-slate-600 font-mono">تلفن: {business.phone}</span>
+            <span className="text-[10px] font-normal text-slate-600 font-mono">تلفن: {business.phone || '---'}</span>
           </div>
           <div className="grid grid-cols-3 gap-x-3 gap-y-1 text-slate-800">
             <div>
               <span className="text-slate-600">نام شخص / شرکت: </span>
-              <strong>{business.legalName || business.name}</strong>
+              <strong>{business.legalName || business.name || '---'}</strong>
             </div>
             <div>
               <span className="text-slate-600">شماره اقتصادی: </span>
@@ -534,36 +544,44 @@ export const PrintableInvoice: React.FC<PrintableInvoiceProps> = ({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-300">
-            {invoice.items.map((item, idx) => (
-              <tr key={item.id || idx} className="divide-x divide-x-reverse divide-slate-200">
-                <td className="py-1.5 px-1 text-center font-mono text-slate-700">
-                  {formatPersianNumber(idx + 1)}
-                </td>
-                <td className="py-1.5 px-1 text-center font-mono text-slate-500 text-[9px]">
-                  {item.productId ? item.productId.slice(0, 6) : item.id ? item.id.slice(0, 6) : '---'}
-                </td>
-                <td className="py-1.5 px-2 font-bold text-slate-900">
-                  {item.title}
-                  {item.description && (
-                    <span className="block text-[9px] font-normal text-slate-500 mt-0.5">
-                      {item.description}
-                    </span>
-                  )}
-                </td>
-                <td className="py-1.5 px-1 text-center font-mono">{formatPersianNumber(item.quantity)}</td>
-                <td className="py-1.5 px-1 text-center text-slate-600">{item.unit || 'عدد'}</td>
-                <td className="py-1.5 px-2 text-left font-mono">{formatCurrency(item.unitPrice, '')}</td>
-                <td className="py-1.5 px-2 text-left font-mono">
-                  {formatCurrency(item.unitPrice * item.quantity, '')}
-                </td>
-                <td className="py-1.5 px-2 text-left font-mono text-slate-600">
-                  {item.discount ? formatCurrency(item.discount, '') : '۰'}
-                </td>
-                <td className="py-1.5 px-2 text-left font-mono font-bold text-slate-950">
-                  {formatCurrency(item.total, '')}
+            {invoice.items.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="py-4 text-center text-slate-400">
+                  هیچ قلمی در این سند ثبت نشده است
                 </td>
               </tr>
-            ))}
+            ) : (
+              invoice.items.map((item, idx) => (
+                <tr key={item.id || idx} className="divide-x divide-x-reverse divide-slate-200">
+                  <td className="py-1.5 px-1 text-center font-mono text-slate-700">
+                    {formatPersianNumber(idx + 1)}
+                  </td>
+                  <td className="py-1.5 px-1 text-center font-mono text-slate-500 text-[9px]">
+                    {item.productId ? item.productId.slice(0, 6) : item.id ? item.id.slice(0, 6) : '---'}
+                  </td>
+                  <td className="py-1.5 px-2 font-bold text-slate-900">
+                    {item.title}
+                    {item.description && (
+                      <span className="block text-[9px] font-normal text-slate-500 mt-0.5">
+                        {item.description}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-1.5 px-1 text-center font-mono">{formatPersianNumber(item.quantity)}</td>
+                  <td className="py-1.5 px-1 text-center text-slate-600">{item.unit || 'عدد'}</td>
+                  <td className="py-1.5 px-2 text-left font-mono">{formatCurrency(item.unitPrice, '')}</td>
+                  <td className="py-1.5 px-2 text-left font-mono">
+                    {formatCurrency(item.unitPrice * item.quantity, '')}
+                  </td>
+                  <td className="py-1.5 px-2 text-left font-mono text-slate-600">
+                    {item.discount ? formatCurrency(item.discount, '') : '۰'}
+                  </td>
+                  <td className="py-1.5 px-2 text-left font-mono font-bold text-slate-950">
+                    {formatCurrency(item.total, '')}
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

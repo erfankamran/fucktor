@@ -129,16 +129,19 @@ export const MobileCustomersScreen: React.FC = () => {
       type: (companyName.trim() ? 'business' : 'individual') as 'business' | 'individual',
     };
 
-    if (editingCustomer) {
-      updateCustomer(editingCustomer.id, payload);
-    } else {
-      addCustomer({
-        ...payload,
-        createdAt: '۱۴۰۴/۰۱/۲۵',
-      });
+    try {
+      if (editingCustomer) {
+        updateCustomer(editingCustomer.id, payload);
+      } else {
+        addCustomer({
+          ...payload,
+          createdAt: '۱۴۰۴/۰۱/۲۵',
+        });
+      }
+      setIsCustomerSheetOpen(false);
+    } catch {
+      // toast already handled by AppContext
     }
-
-    setIsCustomerSheetOpen(false);
   };
 
   const openCreateUser = () => {
@@ -376,11 +379,11 @@ export const MobileCustomersScreen: React.FC = () => {
                           isActive ? 'bg-[#7261DF] text-white' : 'bg-[#F4F0FC] text-[#5B49C6]'
                         }`}
                       >
-                        {u.name.slice(0, 1)}
+                        {(u.name || 'ک').slice(0, 1)}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <h3 className="text-xs font-bold text-slate-900 truncate">{u.name}</h3>
+                          <h3 className="text-xs font-bold text-slate-900 truncate">{u.name || 'کاربر'}</h3>
                           {isActive && (
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                           )}
@@ -459,7 +462,7 @@ export const MobileCustomersScreen: React.FC = () => {
               placeholder="مثال: علیرضا حسینی"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-slate-900"
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF]"
             />
           </div>
 
@@ -472,7 +475,7 @@ export const MobileCustomersScreen: React.FC = () => {
                 placeholder="۰۹۱۲۳۴۵۶۷۸۹"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-slate-900 text-left"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF] text-left"
                 dir="ltr"
               />
             </div>
@@ -484,7 +487,7 @@ export const MobileCustomersScreen: React.FC = () => {
                 placeholder="مثال: پارس سیستم"
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-slate-900"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF]"
               />
             </div>
           </div>
@@ -497,7 +500,7 @@ export const MobileCustomersScreen: React.FC = () => {
                 placeholder="۰۰۱۲۳۴۵۶۷۸"
                 value={nationalId}
                 onChange={(e) => setNationalId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-slate-900 text-left"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF] text-left"
                 dir="ltr"
               />
             </div>
@@ -509,7 +512,7 @@ export const MobileCustomersScreen: React.FC = () => {
                 placeholder="۴۱۱..."
                 value={economicCode}
                 onChange={(e) => setEconomicCode(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-slate-900 text-left"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF] text-left"
                 dir="ltr"
               />
             </div>
@@ -523,7 +526,7 @@ export const MobileCustomersScreen: React.FC = () => {
                 placeholder="۱۹۸۷۶۵۴۳۲۱"
                 value={postalCode}
                 onChange={(e) => setPostalCode(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-slate-900 text-left"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF] text-left"
                 dir="ltr"
               />
             </div>
@@ -535,7 +538,7 @@ export const MobileCustomersScreen: React.FC = () => {
                 placeholder="info@company.ir"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-slate-900 text-left"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF] text-left"
                 dir="ltr"
               />
             </div>
@@ -548,7 +551,7 @@ export const MobileCustomersScreen: React.FC = () => {
               placeholder="تهران، خیابان..."
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-slate-900"
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF]"
             />
           </div>
 

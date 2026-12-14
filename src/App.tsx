@@ -17,6 +17,7 @@ import { MobileSettingsScreen } from './pages/MobileSettingsScreen';
 import { PaymentAccountsPage } from './components/banking/PaymentAccountsPage';
 
 import { AnimatePresence, motion } from 'motion/react';
+import { Analytics } from '@vercel/analytics/react';
 
 const MobileAppContent: React.FC = () => {
   const { activePage, selectedInvoiceId, selectedCustomerId, navigate } = useApp();
@@ -89,6 +90,7 @@ export default function App() {
   return (
     <AppProvider>
       <MobileAppContent />
+      <Analytics />
     </AppProvider>
   );
 }

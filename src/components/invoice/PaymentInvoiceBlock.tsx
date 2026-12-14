@@ -143,7 +143,7 @@ export const PaymentInvoiceBlock: React.FC<PaymentInvoiceBlockProps> = ({
   }
 
   // 2. Legacy fallback to business bank details
-  const hasBusinessBank = Boolean(business.bankName || business.cardNumber || business.shabaNumber);
+  const hasBusinessBank = Boolean(business.cardNumber || business.shabaNumber);
   if (!hasBusinessBank) {
     return null;
   }

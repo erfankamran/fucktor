@@ -69,6 +69,65 @@ export class InvoiceService {
     return this.getStore().find((i) => i.id === id);
   }
 
+  private syncCustomerStats(customerId?: string): void {
+    if (!customerId || customerId === 'cust-direct') return;
+    const all = this.getStore();
+    const active = all.filter((i) => i.customerId === customerId && i.status !== 'cancelled');
+    const totalSpent = active.reduce((sum, i) => sum + (Number(i.grandTotal) || 0), 0);
+    customerService.recalculateStats(customerId, totalSpent, active.length);
+  }
+
+  private calculateTotals(rawItems: InvoiceItem[], rawExtraDiscount: number, rawShippingFee: number) {
+    const itemsSnapshot: InvoiceItem[] = rawItems.map((item, idx) => {
+      const qty = Math.max(1, Number(item.quantity) || 1);
+      const price = Math.max(0, Number(item.unitPrice) || 0);
+      const disc = Math.min(qty * price, Math.max(0, Number(item.discount) || 0));
+      const afterDisc = qty * price - disc;
+      const taxRate = item.taxRate !== undefined ? Math.max(0, Number(item.taxRate) || 0) : 10;
+      const tax = Math.round((afterDisc * taxRate) / 100);
+      const total = afterDisc + tax;
+
+      return {
+        id: item.id || `item-${Date.now()}-${idx}`,
+        productId: item.productId,
+        title: item.title,
+        description: item.description || '',
+        quantity: qty,
+        unit: item.unit || 'عدد',
+        unitPrice: price,
+        discount: disc,
+        discountType: item.discountType || 'fixed',
+        taxRate,
+        total,
+      };
+    });
+
+    const subtotal = itemsSnapshot.reduce((sum, it) => sum + it.quantity * it.unitPrice, 0);
+    const itemsDisc = itemsSnapshot.reduce((sum, it) => sum + (it.discount || 0), 0);
+    const afterItemsDisc = Math.max(0, subtotal - itemsDisc);
+    const extraDisc = Math.min(afterItemsDisc, Math.max(0, Number(rawExtraDiscount) || 0));
+    const discountTotal = itemsDisc + extraDisc;
+
+    const rawItemsTax = itemsSnapshot.reduce((sum, it) => {
+      const base = it.quantity * it.unitPrice - (it.discount || 0);
+      return sum + (base * (it.taxRate || 0)) / 100;
+    }, 0);
+
+    const taxScale = afterItemsDisc > 0 ? Math.max(0, afterItemsDisc - extraDisc) / afterItemsDisc : 1;
+    const taxTotal = Math.round(rawItemsTax * taxScale);
+    const shippingFee = Math.max(0, Number(rawShippingFee) || 0);
+    const grandTotal = Math.max(0, subtotal - discountTotal + taxTotal + shippingFee);
+
+    return {
+      itemsSnapshot,
+      subtotal,
+      discountTotal,
+      taxTotal,
+      shippingFee,
+      grandTotal,
+    };
+  }
+
   /**
    * Creates a deep snapshot of items and customer so historical changes never corrupt the invoice.
    */
@@ -84,39 +143,14 @@ export class InvoiceService {
       customerSnapshot = { ...customerSnapshot };
     }
 
-    // Snapshot Items with strict calculation
-    const itemsSnapshot: InvoiceItem[] = (data.items || []).map((item, idx) => {
-      const qty = Number(item.quantity) || 1;
-      const price = Number(item.unitPrice) || 0;
-      const disc = Math.min(qty * price, Number(item.discount) || 0);
-      const afterDisc = qty * price - disc;
-      const taxRate = item.taxRate !== undefined ? Number(item.taxRate) : 10;
-      const tax = Math.round((afterDisc * taxRate) / 100);
-      const total = afterDisc + tax;
-
-      return {
-        id: item.id || `item-${Date.now()}-${idx}`,
-        productId: item.productId,
-        title: item.title,
-        description: item.description || '',
-        quantity: qty,
-        unit: item.unit || 'عدد',
-        unitPrice: price,
-        discount: disc,
-        discountType: item.discountType || 'fixed',
-        taxRate: taxRate,
-        total: total,
-      };
-    });
-
-    const subtotal = itemsSnapshot.reduce((sum, it) => sum + it.quantity * it.unitPrice, 0);
-    const discountTotal = itemsSnapshot.reduce((sum, it) => sum + (it.discount || 0), 0) + (Number(data.discountTotal) || 0);
-    const taxTotal = itemsSnapshot.reduce((sum, it) => {
-      const base = it.quantity * it.unitPrice - (it.discount || 0);
-      return sum + Math.round((base * (it.taxRate || 0)) / 100);
-    }, 0);
-    const shippingFee = Number(data.shippingFee) || 0;
-    const grandTotal = Math.max(0, subtotal - discountTotal + taxTotal + shippingFee);
+    const {
+      itemsSnapshot,
+      subtotal,
+      discountTotal,
+      taxTotal,
+      shippingFee,
+      grandTotal,
+    } = this.calculateTotals(data.items || [], Number(data.discountTotal) || 0, Number(data.shippingFee) || 0);
 
     const now = new Date();
     const todayPersian = '۱۴۰۴/۰۱/۲۵';
@@ -153,7 +187,7 @@ export class InvoiceService {
       taxTotal,
       shippingFee,
       grandTotal,
-      paidAmount: Number(data.paidAmount) || 0,
+      paidAmount: Math.max(0, Number(data.paidAmount) || 0),
       status: data.status || 'draft',
       paymentTerms: data.paymentTerms || 'واریز نقدی یا کارت به کارت',
       paymentAccountId: data.paymentAccountId,
@@ -162,11 +196,11 @@ export class InvoiceService {
       paymentDetails: data.paymentDetails,
       notes: data.notes || '',
       terms: data.terms || 'کلیه اقلام این فاکتور طبق شرایط اعلام شده تحویل گردید.',
-      template: data.template || 'vertical-modern',
+      template: data.template || 'vertical-classic',
       orientation: data.orientation || 'vertical',
       showStamp: data.showStamp ?? true,
       showSignature: data.showSignature ?? true,
-      accentColor: data.accentColor || '#2563EB',
+      accentColor: data.accentColor || '#7261DF',
       timeline: [
         {
           id: `tl-${Date.now()}`,
@@ -184,10 +218,8 @@ export class InvoiceService {
     list.unshift(newInvoice);
     this.saveStore(list);
 
-    // Update customer stats
-    if (newInvoice.customerId && newInvoice.status !== 'cancelled') {
-      customerService.updateStats(newInvoice.customerId, grandTotal);
-    }
+    // Sync customer stats
+    this.syncCustomerStats(newInvoice.customerId);
 
     return newInvoice;
   }
@@ -200,41 +232,29 @@ export class InvoiceService {
     }
 
     const current = list[index];
+    const prevCustomerId = current.customerId;
 
-    // Recalculate totals if items changed
+    // Recalculate totals if items, discount, or shipping changed
     let items = current.items;
     let subtotal = current.subtotal;
-    let discountTotal = updates.discountTotal !== undefined ? Number(updates.discountTotal) : current.discountTotal;
+    let discountTotal = current.discountTotal;
     let taxTotal = current.taxTotal;
-    let shippingFee = updates.shippingFee !== undefined ? Number(updates.shippingFee) : current.shippingFee;
+    let shippingFee = updates.shippingFee !== undefined ? Math.max(0, Number(updates.shippingFee) || 0) : current.shippingFee;
     let grandTotal = current.grandTotal;
 
-    if (updates.items) {
-      items = updates.items.map((it) => {
-        const qty = Number(it.quantity) || 1;
-        const price = Number(it.unitPrice) || 0;
-        const disc = Math.min(qty * price, Number(it.discount) || 0);
-        const afterDisc = qty * price - disc;
-        const taxRate = it.taxRate !== undefined ? Number(it.taxRate) : 10;
-        const tax = Math.round((afterDisc * taxRate) / 100);
-        return {
-          ...it,
-          quantity: qty,
-          unitPrice: price,
-          discount: disc,
-          taxRate: taxRate,
-          total: afterDisc + tax,
-        };
-      });
+    if (updates.items || updates.discountTotal !== undefined || updates.shippingFee !== undefined) {
+      const sourceItems = updates.items || current.items;
+      const currentItemsDisc = current.items.reduce((s, it) => s + (Number(it.discount) || 0), 0);
+      const currentExtraDisc = Math.max(0, (current.discountTotal || 0) - currentItemsDisc);
+      const extraDisc = updates.discountTotal !== undefined ? Number(updates.discountTotal) || 0 : currentExtraDisc;
 
-      subtotal = items.reduce((s, it) => s + it.quantity * it.unitPrice, 0);
-      const itemsDisc = items.reduce((s, it) => s + (it.discount || 0), 0);
-      discountTotal = itemsDisc + (Number(updates.discountTotal) || 0);
-      taxTotal = items.reduce((s, it) => {
-        const base = it.quantity * it.unitPrice - (it.discount || 0);
-        return s + Math.round((base * (it.taxRate || 0)) / 100);
-      }, 0);
-      grandTotal = Math.max(0, subtotal - discountTotal + taxTotal + shippingFee);
+      const calc = this.calculateTotals(sourceItems, extraDisc, shippingFee);
+      items = calc.itemsSnapshot;
+      subtotal = calc.subtotal;
+      discountTotal = calc.discountTotal;
+      taxTotal = calc.taxTotal;
+      shippingFee = calc.shippingFee;
+      grandTotal = calc.grandTotal;
     }
 
     // Payment snapshot preservation & update logic
@@ -279,6 +299,12 @@ export class InvoiceService {
 
     list[index] = updated;
     this.saveStore(list);
+
+    this.syncCustomerStats(prevCustomerId);
+    if (updated.customerId && updated.customerId !== prevCustomerId) {
+      this.syncCustomerStats(updated.customerId);
+    }
+
     return updated;
   }
 
@@ -307,9 +333,13 @@ export class InvoiceService {
    */
   public delete(id: string): boolean {
     const list = this.getStore();
+    const target = list.find((i) => i.id === id);
     const filtered = list.filter((i) => i.id !== id);
     if (filtered.length === list.length) return false;
     this.saveStore(filtered);
+    if (target?.customerId) {
+      this.syncCustomerStats(target.customerId);
+    }
     return true;
   }
 

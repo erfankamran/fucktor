@@ -65,15 +65,13 @@ export class QuotationService {
     return this.getStore().find((q) => q.id === id);
   }
 
-  public create(data: Partial<Quotation>): Quotation {
-    const list = this.getStore();
-
-    const items: InvoiceItem[] = (data.items || []).map((item, idx) => {
-      const qty = Number(item.quantity) || 1;
-      const price = Number(item.unitPrice) || 0;
-      const disc = Math.min(qty * price, Number(item.discount) || 0);
+  private calculateTotals(rawItems: InvoiceItem[], rawExtraDiscount: number) {
+    const items: InvoiceItem[] = rawItems.map((item, idx) => {
+      const qty = Math.max(1, Number(item.quantity) || 1);
+      const price = Math.max(0, Number(item.unitPrice) || 0);
+      const disc = Math.min(qty * price, Math.max(0, Number(item.discount) || 0));
       const afterDisc = qty * price - disc;
-      const taxRate = item.taxRate !== undefined ? Number(item.taxRate) : 10;
+      const taxRate = item.taxRate !== undefined ? Math.max(0, Number(item.taxRate) || 0) : 10;
       const tax = Math.round((afterDisc * taxRate) / 100);
       return {
         id: item.id || `qit-${Date.now()}-${idx}`,
@@ -91,12 +89,29 @@ export class QuotationService {
     });
 
     const subtotal = items.reduce((s, it) => s + it.quantity * it.unitPrice, 0);
-    const discountTotal = items.reduce((s, it) => s + (it.discount || 0), 0) + (Number(data.discountTotal) || 0);
-    const taxTotal = items.reduce((s, it) => {
+    const itemsDisc = items.reduce((s, it) => s + (it.discount || 0), 0);
+    const afterItemsDisc = Math.max(0, subtotal - itemsDisc);
+    const extraDisc = Math.min(afterItemsDisc, Math.max(0, Number(rawExtraDiscount) || 0));
+    const discountTotal = itemsDisc + extraDisc;
+
+    const rawItemsTax = items.reduce((s, it) => {
       const base = it.quantity * it.unitPrice - (it.discount || 0);
-      return s + Math.round((base * (it.taxRate || 0)) / 100);
+      return s + (base * (it.taxRate || 0)) / 100;
     }, 0);
+    const taxScale = afterItemsDisc > 0 ? Math.max(0, afterItemsDisc - extraDisc) / afterItemsDisc : 1;
+    const taxTotal = Math.round(rawItemsTax * taxScale);
     const grandTotal = Math.max(0, subtotal - discountTotal + taxTotal);
+
+    return { items, subtotal, discountTotal, taxTotal, grandTotal };
+  }
+
+  public create(data: Partial<Quotation>): Quotation {
+    const list = this.getStore();
+
+    const { items, subtotal, discountTotal, taxTotal, grandTotal } = this.calculateTotals(
+      data.items || [],
+      Number(data.discountTotal) || 0
+    );
 
     let paymentSnapshot: PaymentSnapshot | undefined = data.paymentSnapshot;
     if (!paymentSnapshot && data.paymentAccountId) {
@@ -131,7 +146,7 @@ export class QuotationService {
       paymentAccountId: data.paymentAccountId,
       showPaymentInfo: data.showPaymentInfo ?? true,
       paymentSnapshot,
-      template: data.template || 'vertical-modern',
+      template: data.template || 'vertical-classic',
       orientation: data.orientation || 'vertical',
       showStamp: data.showStamp ?? true,
       showSignature: data.showSignature ?? true,
@@ -154,37 +169,23 @@ export class QuotationService {
 
     let items = current.items;
     let subtotal = current.subtotal;
-    let discountTotal =
-      updates.discountTotal !== undefined ? Number(updates.discountTotal) : current.discountTotal;
+    let discountTotal = current.discountTotal;
     let taxTotal = current.taxTotal;
     let grandTotal = current.grandTotal;
 
-    if (updates.items) {
-      items = updates.items.map((it) => {
-        const qty = Number(it.quantity) || 1;
-        const price = Number(it.unitPrice) || 0;
-        const disc = Math.min(qty * price, Number(it.discount) || 0);
-        const afterDisc = qty * price - disc;
-        const taxRate = it.taxRate !== undefined ? Number(it.taxRate) : 10;
-        const tax = Math.round((afterDisc * taxRate) / 100);
-        return {
-          ...it,
-          quantity: qty,
-          unitPrice: price,
-          discount: disc,
-          taxRate,
-          total: afterDisc + tax,
-        };
-      });
+    if (updates.items || updates.discountTotal !== undefined) {
+      const sourceItems = updates.items || current.items;
+      const currentItemsDisc = current.items.reduce((s, it) => s + (Number(it.discount) || 0), 0);
+      const currentExtraDisc = Math.max(0, (current.discountTotal || 0) - currentItemsDisc);
+      const extraDisc =
+        updates.discountTotal !== undefined ? Number(updates.discountTotal) || 0 : currentExtraDisc;
 
-      subtotal = items.reduce((s, it) => s + it.quantity * it.unitPrice, 0);
-      const itemsDisc = items.reduce((s, it) => s + (it.discount || 0), 0);
-      discountTotal = itemsDisc + (Number(updates.discountTotal) || 0);
-      taxTotal = items.reduce((s, it) => {
-        const base = it.quantity * it.unitPrice - (it.discount || 0);
-        return s + Math.round((base * (it.taxRate || 0)) / 100);
-      }, 0);
-      grandTotal = Math.max(0, subtotal - discountTotal + taxTotal);
+      const calc = this.calculateTotals(sourceItems, extraDisc);
+      items = calc.items;
+      subtotal = calc.subtotal;
+      discountTotal = calc.discountTotal;
+      taxTotal = calc.taxTotal;
+      grandTotal = calc.grandTotal;
     } else if (updates.subtotal !== undefined || updates.taxTotal !== undefined || updates.grandTotal !== undefined) {
       subtotal = updates.subtotal ?? current.subtotal;
       taxTotal = updates.taxTotal ?? current.taxTotal;
@@ -249,17 +250,21 @@ export class QuotationService {
     const quo = this.getById(quotationId);
     if (!quo) throw new Error('پیش‌فاکتور یافت نشد');
 
+    const itemsDisc = quo.items.reduce((s, it) => s + (Number(it.discount) || 0), 0);
+    const extraDisc = Math.max(0, (quo.discountTotal || 0) - itemsDisc);
+
     const createdInvoice = invoiceService.create({
       customerId: quo.customerId,
       customer: quo.customer,
+      dueDate: quo.validUntil,
       items: quo.items,
-      subtotal: quo.subtotal,
-      discountTotal: quo.discountTotal,
-      taxTotal: quo.taxTotal,
-      grandTotal: quo.grandTotal,
+      discountTotal: extraDisc,
       status: 'draft',
+      paymentAccountId: quo.paymentAccountId,
+      showPaymentInfo: quo.showPaymentInfo,
+      paymentSnapshot: quo.paymentSnapshot,
       notes: `تبدیل شده از پیش‌فاکتور شماره ${quo.number}. ${quo.notes || ''}`,
-      template: quo.template || 'vertical-modern',
+      template: quo.template || 'vertical-classic',
       orientation: quo.orientation || 'vertical',
       showStamp: quo.showStamp,
       showSignature: quo.showSignature,

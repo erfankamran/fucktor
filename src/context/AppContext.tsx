@@ -20,7 +20,44 @@ import {
   paymentAccountService,
 } from '../services';
 import { storageAdapter } from '../db/storageAdapter';
-import { initialUser } from '../data/mockData';
+import { initialUser, initialBusiness } from '../data/mockData';
+import { defaultStampPresets, defaultSignaturePresets } from '../data/defaultAssets';
+
+function runCleanDefaultsMigration(): void {
+  if (storageAdapter.getItem<boolean>('clean_defaults_v1', false)) {
+    return;
+  }
+
+  const existingBiz = storageAdapter.hasCollection('business_profile')
+    ? storageAdapter.getItem<BusinessProfile>('business_profile', initialBusiness)
+    : null;
+
+  const preservedBusiness: BusinessProfile = {
+    ...initialBusiness,
+    stampUrl: existingBiz?.stampUrl !== undefined ? existingBiz.stampUrl : defaultStampPresets[0].url,
+    signatureUrl:
+      existingBiz?.signatureUrl !== undefined ? existingBiz.signatureUrl : defaultSignaturePresets[0].url,
+    showStampByDefault: existingBiz?.showStampByDefault ?? true,
+    showSignatureByDefault: existingBiz?.showSignatureByDefault ?? true,
+    defaultTemplate: existingBiz?.defaultTemplate || initialBusiness.defaultTemplate,
+    defaultOrientation: existingBiz?.defaultOrientation || initialBusiness.defaultOrientation,
+    taxRate: existingBiz?.taxRate ?? initialBusiness.taxRate,
+    defaultTaxRate: existingBiz?.defaultTaxRate ?? initialBusiness.defaultTaxRate,
+  };
+
+  storageAdapter.setItem('business_profile', preservedBusiness);
+  storageAdapter.setItem('customers', []);
+  storageAdapter.setItem('products', []);
+  storageAdapter.setItem('invoices', []);
+  storageAdapter.setItem('quotations', []);
+  storageAdapter.setItem('payments', []);
+  storageAdapter.setItem('payment_accounts', []);
+  storageAdapter.setItem('users', []);
+  storageAdapter.setItem('user', initialUser);
+  storageAdapter.setItem('clean_defaults_v1', true);
+}
+
+runCleanDefaultsMigration();
 
 export interface ToastMessage {
   id: string;
@@ -155,8 +192,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [users, setUsers] = useState<User[]>(() => {
-    const stored = storageAdapter.getItem<User[]>('users', [initialUser]);
-    return stored.length > 0 ? stored : [initialUser];
+    return storageAdapter.getItem<User[]>('users', []);
   });
 
   const [business, setBusiness] = useState<BusinessProfile>(() => {
@@ -253,7 +289,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const startCreateDocument = (type: 'invoice' | 'quotation', customerId?: string) => {
     setCreatingDocumentType(type);
     setEditingInvoiceId(null);
-    if (customerId) setSelectedCustomerId(customerId);
+    setSelectedCustomerId(customerId || null);
     navigate('create-wizard');
   };
 
@@ -279,6 +315,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateInvoice = (id: string, updates: Partial<Invoice>): Invoice => {
     const updated = invoiceService.update(id, updates);
     setInvoices(invoiceService.getAll());
+    setCustomers(customerService.getAll());
     showToast('فاکتور با موفقیت به‌روزرسانی شد.');
     return updated;
   };
@@ -288,6 +325,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (inv) {
       invoiceService.delete(id);
       setInvoices(invoiceService.getAll());
+      setCustomers(customerService.getAll());
       if (selectedInvoiceId === id) setSelectedInvoiceId(null);
       showToast('فاکتور با موفقیت حذف شد.');
       return;
@@ -304,12 +342,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const cancelInvoice = (id: string) => {
     invoiceService.cancelInvoice(id);
     setInvoices(invoiceService.getAll());
+    setCustomers(customerService.getAll());
     showToast('فاکتور لغو شد.');
   };
 
   const duplicateInvoice = (id: string): Invoice => {
     const dup = invoiceService.duplicate(id);
     setInvoices(invoiceService.getAll());
+    setCustomers(customerService.getAll());
     showToast('نسخه جدیدی از فاکتور کپی شد.', `شماره: ${dup.number}`);
     return dup;
   };
@@ -471,6 +511,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const created = quotationService.convertToInvoice(quotationId);
       setInvoices(invoiceService.getAll());
       setQuotations(quotationService.getAll());
+      setCustomers(customerService.getAll());
       showToast('پیش‌فاکتور با موفقیت به فاکتور تبدیل شد.', `شماره فاکتور: ${created.number}`);
       return created;
     } catch (err: any) {
@@ -527,7 +568,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const resetToMockData = () => {
+    const currentBiz = businessService.getProfile();
     storageAdapter.clearAll();
+    storageAdapter.setItem('business_profile', {
+      ...initialBusiness,
+      stampUrl: currentBiz.stampUrl ?? defaultStampPresets[0].url,
+      signatureUrl: currentBiz.signatureUrl ?? defaultSignaturePresets[0].url,
+      showStampByDefault: currentBiz.showStampByDefault ?? true,
+      showSignatureByDefault: currentBiz.showSignatureByDefault ?? true,
+    });
+    storageAdapter.setItem('clean_defaults_v1', true);
     window.location.reload();
   };
 
@@ -559,6 +609,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       isOnboarded: true,
     };
     setUsers((prev) => [newUser, ...prev]);
+    if (!user.name) {
+      setUser(newUser);
+      storageAdapter.setItem('user', newUser);
+    }
     showToast('کاربر جدید اضافه شد.', newUser.name);
     return newUser;
   };
@@ -583,15 +637,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteUser = (id: string) => {
-    if (users.length <= 1) {
-      showToast('امکان حذف نیست', 'حداقل یک کاربر باید در سامانه باقی بماند.', 'error');
-      return;
-    }
     const remaining = users.filter((u) => u.id !== id);
     setUsers(remaining);
-    if (user.id === id && remaining[0]) {
-      setUser(remaining[0]);
-      storageAdapter.setItem('user', remaining[0]);
+    if (user.id === id) {
+      const fallbackUser = remaining[0] || initialUser;
+      setUser(fallbackUser);
+      storageAdapter.setItem('user', fallbackUser);
     }
     showToast('کاربر با موفقیت حذف شد.');
   };

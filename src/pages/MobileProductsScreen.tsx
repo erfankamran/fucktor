@@ -88,34 +88,40 @@ export const MobileProductsScreen: React.FC<MobileProductsScreenProps> = ({
 
   const handleSaveProduct = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || unitPrice < 0) return;
+    const safePrice = Math.max(0, Number(unitPrice) || 0);
+    const safeTax = Math.max(0, Math.min(100, Number(taxRate) || 0));
+    if (!name.trim()) return;
 
-    if (editingProduct) {
-      updateProduct(editingProduct.id, {
-        name: name.trim(),
-        type,
-        sku: sku.trim() || editingProduct.sku,
-        unit: unit.trim() || 'عدد',
-        unitPrice: Number(unitPrice) || 0,
-        taxRate: Number(taxRate) || 0,
-        description: description.trim(),
-        category: category.trim() || (type === 'service' ? 'خدمات تخصصی' : 'عمومی'),
-      });
-    } else {
-      addProduct({
-        name: name.trim(),
-        type,
-        sku: sku.trim() || `${type === 'service' ? 'SRV' : 'PRD'}-${Math.floor(100 + Math.random() * 900)}`,
-        unit: unit.trim() || (type === 'service' ? 'ساعت' : 'عدد'),
-        unitPrice: Number(unitPrice) || 0,
-        taxRate: Number(taxRate) || 0,
-        description: description.trim(),
-        category: category.trim() || (type === 'service' ? 'خدمات تخصصی' : 'عمومی'),
-        isActive: true,
-      });
+    try {
+      if (editingProduct) {
+        updateProduct(editingProduct.id, {
+          name: name.trim(),
+          type,
+          sku: sku.trim() || editingProduct.sku,
+          unit: unit.trim() || 'عدد',
+          unitPrice: safePrice,
+          taxRate: safeTax,
+          description: description.trim(),
+          category: category.trim() || (type === 'service' ? 'خدمات تخصصی' : 'عمومی'),
+        });
+      } else {
+        addProduct({
+          name: name.trim(),
+          type,
+          sku: sku.trim() || `${type === 'service' ? 'SRV' : 'PRD'}-${Math.floor(100 + Math.random() * 900)}`,
+          unit: unit.trim() || (type === 'service' ? 'ساعت' : 'عدد'),
+          unitPrice: safePrice,
+          taxRate: safeTax,
+          description: description.trim(),
+          category: category.trim() || (type === 'service' ? 'خدمات تخصصی' : 'عمومی'),
+          isActive: true,
+        });
+      }
+
+      setIsProductSheetOpen(false);
+    } catch {
+      // toast already handled by AppContext
     }
-
-    setIsProductSheetOpen(false);
   };
 
   return (
@@ -290,7 +296,7 @@ export const MobileProductsScreen: React.FC<MobileProductsScreenProps> = ({
         subtitle="مشخصات و قیمت واحد را وارد نمایید"
       >
         <form onSubmit={handleSaveProduct} className="space-y-3">
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl">
+          <div className="flex items-center bg-[#EFEBF9] p-1 rounded-xl">
             <button
               type="button"
               onClick={() => {
@@ -298,7 +304,7 @@ export const MobileProductsScreen: React.FC<MobileProductsScreenProps> = ({
                 if (unit === 'ساعت' || unit === 'دوره') setUnit('عدد');
               }}
               className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                type === 'product' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+                type === 'product' ? 'bg-white text-[#5342B8] shadow-2xs' : 'text-[#6A608E]'
               }`}
             >
               کالای فیزیکی
@@ -310,7 +316,7 @@ export const MobileProductsScreen: React.FC<MobileProductsScreenProps> = ({
                 if (unit === 'عدد') setUnit('ساعت');
               }}
               className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                type === 'service' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+                type === 'service' ? 'bg-white text-[#5342B8] shadow-2xs' : 'text-[#6A608E]'
               }`}
             >
               خدمات یا اجرت
@@ -327,7 +333,7 @@ export const MobileProductsScreen: React.FC<MobileProductsScreenProps> = ({
               placeholder="مثال: طراحی وب‌سایت شرکتی"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-slate-900"
+              className="w-full px-3 py-2.5 rounded-xl border border-[#E6E0F5] text-xs focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF]"
             />
           </div>
 
@@ -338,11 +344,12 @@ export const MobileProductsScreen: React.FC<MobileProductsScreenProps> = ({
               </label>
               <input
                 type="number"
+                min={0}
                 required
                 placeholder="۵۰۰۰۰۰"
                 value={unitPrice || ''}
-                onChange={(e) => setUnitPrice(Number(e.target.value))}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-slate-900"
+                onChange={(e) => setUnitPrice(Math.max(0, Number(e.target.value) || 0))}
+                className="w-full px-3 py-2.5 rounded-xl border border-[#E6E0F5] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF]"
               />
             </div>
 
@@ -353,7 +360,7 @@ export const MobileProductsScreen: React.FC<MobileProductsScreenProps> = ({
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
                 placeholder="عدد، متر، ساعت..."
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-slate-900 text-center"
+                className="w-full px-3 py-2.5 rounded-xl border border-[#E6E0F5] text-xs focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF] text-center"
               />
             </div>
           </div>
@@ -386,9 +393,11 @@ export const MobileProductsScreen: React.FC<MobileProductsScreenProps> = ({
               <label className="block text-xs font-bold text-slate-700 mb-1">مالیات (٪)</label>
               <input
                 type="number"
+                min={0}
+                max={100}
                 value={taxRate}
-                onChange={(e) => setTaxRate(Number(e.target.value))}
-                className="w-full px-2.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono text-center"
+                onChange={(e) => setTaxRate(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
+                className="w-full px-2.5 py-2.5 rounded-xl border border-[#E6E0F5] text-xs font-mono text-center focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF]"
               />
             </div>
           </div>

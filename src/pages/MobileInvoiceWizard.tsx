@@ -8,6 +8,7 @@ import { SharePdfModal } from '../components/mobile/SharePdfModal';
 import { BottomSheet } from '../components/mobile/BottomSheet';
 import { normalizeTemplateId } from '../data/templateRegistry';
 import { formatCardNumber, formatIban } from '../data/iranianBanks';
+import { invoiceService, quotationService } from '../services';
 import {
   ChevronRight,
   ChevronLeft,
@@ -94,10 +95,12 @@ export const MobileInvoiceWizard: React.FC = () => {
 
   // Info State
   const todayPersian = '۱۴۰۴/۰۱/۲۵';
+  const invoicePrefix = business.invoicePrefix || 'INV-';
   const [invoiceNumber, setInvoiceNumber] = useState(() => {
     if (editingDoc?.doc.number) return editingDoc.doc.number;
-    const randomNum = Math.floor(1025 + Math.random() * 50);
-    return isQuotation ? `PRE-${randomNum}` : `INV-${randomNum}`;
+    return isQuotation
+      ? quotationService.generateNextQuotationNumber('PRE-')
+      : invoiceService.generateNextInvoiceNumber(invoicePrefix);
   });
   const [issueDate, setIssueDate] = useState(() => editingDoc?.doc.issueDate || todayPersian);
   const [dueDate, setDueDate] = useState(
@@ -111,12 +114,20 @@ export const MobileInvoiceWizard: React.FC = () => {
   );
 
   // Financial State
-  const [discountAmount, setDiscountAmount] = useState<number>(() => editingDoc?.doc.discountTotal || 0);
+  const editingItemsDisc = (editingDoc?.doc.items || []).reduce(
+    (sum, it) => sum + (Number(it.discount) || 0),
+    0
+  );
+  const [discountAmount, setDiscountAmount] = useState<number>(() =>
+    Math.max(0, (editingDoc?.doc.discountTotal || 0) - editingItemsDisc)
+  );
   const [isTaxEnabled, setIsTaxEnabled] = useState<boolean>(() =>
     editingDoc ? (editingDoc.doc.taxTotal || 0) > 0 : true
   );
-  const [taxRate, setTaxRate] = useState<number>(business.taxRate || 10);
-  const [shippingFee, setShippingFee] = useState<number>(() => (editingDoc?.doc as any)?.shippingFee || 0);
+  const [taxRate] = useState<number>(business.taxRate ?? 10);
+  const [shippingFee, setShippingFee] = useState<number>(() =>
+    Math.max(0, (editingDoc?.doc as any)?.shippingFee || 0)
+  );
 
   // Payment Account Selection State
   const defaultPayAcc =
@@ -155,16 +166,12 @@ export const MobileInvoiceWizard: React.FC = () => {
   // Keep prefix in sync when toggling document type during creation
   useEffect(() => {
     if (isEditing) return;
-    setInvoiceNumber((prev) => {
-      if (isQuotation && prev.startsWith('INV-')) {
-        return prev.replace('INV-', 'PRE-');
-      }
-      if (!isQuotation && (prev.startsWith('PRE-') || prev.startsWith('QOT-'))) {
-        return prev.replace(/^(PRE|QOT)-/, 'INV-');
-      }
-      return prev;
-    });
-  }, [isQuotation, isEditing]);
+    setInvoiceNumber(
+      isQuotation
+        ? quotationService.generateNextQuotationNumber('PRE-')
+        : invoiceService.generateNextInvoiceNumber(invoicePrefix)
+    );
+  }, [isQuotation, isEditing, invoicePrefix]);
 
   // Filter customers
   const filteredCustomers = useMemo(() => {
@@ -187,29 +194,74 @@ export const MobileInvoiceWizard: React.FC = () => {
     );
   }, [products, productSearch]);
 
-  // Totals calculations
+  // Synced items reflecting VAT toggle & consistent line totals
+  const syncedItems = useMemo(() => {
+    return items.map((it) => {
+      const qty = Math.max(1, Number(it.quantity) || 1);
+      const price = Math.max(0, Number(it.unitPrice) || 0);
+      const disc = Math.min(qty * price, Math.max(0, Number(it.discount) || 0));
+      const effectiveTaxRate = isTaxEnabled
+        ? it.taxRate && it.taxRate > 0
+          ? it.taxRate
+          : taxRate
+        : 0;
+      const afterDisc = qty * price - disc;
+      const tax = Math.round((afterDisc * effectiveTaxRate) / 100);
+      return {
+        ...it,
+        quantity: qty,
+        unitPrice: price,
+        discount: disc,
+        taxRate: effectiveTaxRate,
+        total: afterDisc + tax,
+      };
+    });
+  }, [items, isTaxEnabled, taxRate]);
+
+  // Totals calculations (matching invoiceService/quotationService)
   const subtotal = useMemo(() => {
-    return items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
-  }, [items]);
+    return syncedItems.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+  }, [syncedItems]);
+
+  const itemsDiscountTotal = useMemo(() => {
+    return syncedItems.reduce((sum, item) => sum + (item.discount || 0), 0);
+  }, [syncedItems]);
+
+  const safeExtraDiscount = useMemo(() => {
+    const afterItemsDisc = Math.max(0, subtotal - itemsDiscountTotal);
+    return Math.min(afterItemsDisc, Math.max(0, Number(discountAmount) || 0));
+  }, [subtotal, itemsDiscountTotal, discountAmount]);
+
+  const totalDiscount = itemsDiscountTotal + safeExtraDiscount;
 
   const taxTotal = useMemo(() => {
     if (!isTaxEnabled) return 0;
-    const taxableBase = Math.max(0, subtotal - discountAmount);
-    return Math.round((taxableBase * taxRate) / 100);
-  }, [subtotal, discountAmount, isTaxEnabled, taxRate]);
+    const afterItemsDisc = Math.max(0, subtotal - itemsDiscountTotal);
+    const rawItemsTax = syncedItems.reduce((sum, it) => {
+      const base = it.quantity * it.unitPrice - (it.discount || 0);
+      return sum + (base * (it.taxRate || 0)) / 100;
+    }, 0);
+    const scale = afterItemsDisc > 0 ? Math.max(0, afterItemsDisc - safeExtraDiscount) / afterItemsDisc : 1;
+    return Math.round(rawItemsTax * scale);
+  }, [syncedItems, subtotal, itemsDiscountTotal, safeExtraDiscount, isTaxEnabled]);
+
+  const safeShippingFee = Math.max(0, Number(shippingFee) || 0);
 
   const grandTotal = useMemo(() => {
-    return Math.max(0, subtotal - discountAmount + taxTotal + shippingFee);
-  }, [subtotal, discountAmount, taxTotal, shippingFee]);
+    return Math.max(0, subtotal - totalDiscount + taxTotal + safeShippingFee);
+  }, [subtotal, totalDiscount, taxTotal, safeShippingFee]);
 
   // Add product to items
   const handleAddProduct = (prod: Product) => {
     const existingIndex = items.findIndex((it) => it.productId === prod.id);
     if (existingIndex > -1) {
       const updated = [...items];
-      updated[existingIndex].quantity += 1;
-      updated[existingIndex].total =
-        updated[existingIndex].quantity * updated[existingIndex].unitPrice;
+      const nextQty = updated[existingIndex].quantity + 1;
+      updated[existingIndex] = {
+        ...updated[existingIndex],
+        quantity: nextQty,
+        total: nextQty * updated[existingIndex].unitPrice,
+      };
       setItems(updated);
     } else {
       const newItem: InvoiceItem = {
@@ -219,11 +271,11 @@ export const MobileInvoiceWizard: React.FC = () => {
         description: prod.description || '',
         quantity: 1,
         unit: prod.unit || 'عدد',
-        unitPrice: prod.unitPrice,
+        unitPrice: Math.max(0, prod.unitPrice),
         discount: 0,
         discountType: 'fixed',
-        taxRate: isTaxEnabled ? prod.taxRate : 0,
-        total: prod.unitPrice,
+        taxRate: isTaxEnabled ? (prod.taxRate ?? taxRate) : 0,
+        total: Math.max(0, prod.unitPrice),
       };
       setItems((prev) => [...prev, newItem]);
     }
@@ -231,20 +283,21 @@ export const MobileInvoiceWizard: React.FC = () => {
 
   // Add custom manual item
   const handleAddCustomItem = () => {
-    if (!customTitle.trim() || customPrice <= 0) {
+    const cleanPrice = Math.max(0, Number(customPrice) || 0);
+    if (!customTitle.trim() || cleanPrice <= 0) {
       showToast('خطا', 'عنوان و قیمت معتبر وارد نمایید', 'error');
       return;
     }
     const newItem: InvoiceItem = {
       id: `item-${Date.now()}`,
-      title: customTitle,
+      title: customTitle.trim(),
       quantity: 1,
-      unit: customUnit,
-      unitPrice: customPrice,
+      unit: customUnit.trim() || 'عدد',
+      unitPrice: cleanPrice,
       discount: 0,
       discountType: 'fixed',
-      taxRate: isTaxEnabled ? 10 : 0,
-      total: customPrice,
+      taxRate: isTaxEnabled ? taxRate : 0,
+      total: cleanPrice,
     };
     setItems((prev) => [...prev, newItem]);
     setCustomTitle('');
@@ -259,8 +312,11 @@ export const MobileInvoiceWizard: React.FC = () => {
     if (newQty <= 0) {
       setItems(updated.filter((_, i) => i !== index));
     } else {
-      updated[index].quantity = newQty;
-      updated[index].total = newQty * updated[index].unitPrice;
+      updated[index] = {
+        ...updated[index],
+        quantity: newQty,
+        total: newQty * updated[index].unitPrice,
+      };
       setItems(updated);
     }
   };
@@ -277,22 +333,26 @@ export const MobileInvoiceWizard: React.FC = () => {
       showToast('خطا', 'لطفاً نام و تلفن مشتری را وارد کنید', 'error');
       return;
     }
-    const created = addCustomer({
-      name: newCustName,
-      companyName: newCustCompany,
-      phone: newCustPhone,
-      type: newCustCompany ? 'business' : 'individual',
-    });
-    setSelectedCustomer(created);
-    setNewCustName('');
-    setNewCustPhone('');
-    setNewCustCompany('');
-    setIsNewCustomerOpen(false);
+    try {
+      const created = addCustomer({
+        name: newCustName.trim(),
+        companyName: newCustCompany.trim() || undefined,
+        phone: newCustPhone.trim(),
+        type: newCustCompany.trim() ? 'business' : 'individual',
+      });
+      setSelectedCustomer(created);
+      setNewCustName('');
+      setNewCustPhone('');
+      setNewCustCompany('');
+      setIsNewCustomerOpen(false);
+    } catch {
+      // toast is already shown by AppContext
+    }
   };
 
   // Final Action: ذخیره / ویرایش و ساخت PDF
   const handleFinalizeDocument = () => {
-    if (!items.length) {
+    if (!syncedItems.length) {
       showToast('خطا', 'حداقل یک قلم کالا یا خدمات باید اضافه شود', 'error');
       setCurrentStep(2);
       return;
@@ -308,18 +368,18 @@ export const MobileInvoiceWizard: React.FC = () => {
 
     const payload = {
       documentType: isQuotation ? ('quotation' as const) : ('invoice' as const),
-      number: invoiceNumber,
+      number: invoiceNumber.trim() || (isQuotation ? 'PRE-1001' : 'INV-1001'),
       customerId: customerObj.id,
       customer: customerObj,
       issueDate,
       dueDate,
       validUntil: dueDate,
       currency: 'ریال',
-      items,
+      items: syncedItems,
       subtotal,
-      discountTotal: discountAmount,
+      discountTotal: safeExtraDiscount,
       taxTotal,
-      shippingFee,
+      shippingFee: safeShippingFee,
       grandTotal,
       paidAmount: editingDoc ? (editingDoc.doc as any).paidAmount || 0 : 0,
       status: editingDoc
@@ -335,7 +395,7 @@ export const MobileInvoiceWizard: React.FC = () => {
       orientation: selectedOrientation,
       showStamp,
       showSignature,
-      accentColor: '#0f172a',
+      accentColor: '#7261DF',
     };
 
     if (editingDoc) {
@@ -388,11 +448,11 @@ export const MobileInvoiceWizard: React.FC = () => {
     issueDate,
     dueDate,
     currency: 'ریال',
-    items,
+    items: syncedItems,
     subtotal,
-    discountTotal: discountAmount,
+    discountTotal: totalDiscount,
     taxTotal,
-    shippingFee,
+    shippingFee: safeShippingFee,
     grandTotal,
     paidAmount: 0,
     status: 'draft',
@@ -402,7 +462,7 @@ export const MobileInvoiceWizard: React.FC = () => {
     paymentSnapshot,
     notes,
     template: selectedTemplate,
-    accentColor: '#2563EB',
+    accentColor: '#7261DF',
   };
 
   // Steps definition
@@ -982,8 +1042,9 @@ export const MobileInvoiceWizard: React.FC = () => {
                 </label>
                 <input
                   type="number"
+                  min={0}
                   value={discountAmount || ''}
-                  onChange={(e) => setDiscountAmount(Number(e.target.value))}
+                  onChange={(e) => setDiscountAmount(Math.max(0, Number(e.target.value) || 0))}
                   placeholder="۰ ریال"
                   className="w-full px-3 py-2.5 rounded-xl border border-[#E6E0F5] text-xs font-mono text-[#241D42] focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF]"
                 />
@@ -1019,8 +1080,9 @@ export const MobileInvoiceWizard: React.FC = () => {
                 </label>
                 <input
                   type="number"
+                  min={0}
                   value={shippingFee || ''}
-                  onChange={(e) => setShippingFee(Number(e.target.value))}
+                  onChange={(e) => setShippingFee(Math.max(0, Number(e.target.value) || 0))}
                   placeholder="۰ ریال"
                   className="w-full px-3 py-2.5 rounded-xl border border-[#E6E0F5] text-xs font-mono text-[#241D42] focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF]"
                 />
@@ -1032,22 +1094,22 @@ export const MobileInvoiceWizard: React.FC = () => {
                   <span>جمع کل:</span>
                   <span className="font-mono">{formatCurrency(subtotal)}</span>
                 </div>
-                {discountAmount > 0 && (
+                {totalDiscount > 0 && (
                   <div className="flex justify-between text-rose-600">
                     <span>تخفیف:</span>
-                    <span className="font-mono">- {formatCurrency(discountAmount)}</span>
+                    <span className="font-mono">- {formatCurrency(totalDiscount)}</span>
                   </div>
                 )}
                 {isTaxEnabled && (
                   <div className="flex justify-between text-[#5F5586]">
-                    <span>مالیات (۱۰٪):</span>
+                    <span>مالیات ({formatPersianNumber(taxRate)}٪):</span>
                     <span className="font-mono">{formatCurrency(taxTotal)}</span>
                   </div>
                 )}
-                {shippingFee > 0 && (
+                {safeShippingFee > 0 && (
                   <div className="flex justify-between text-[#5F5586]">
                     <span>حمل و نقل:</span>
-                    <span className="font-mono">{formatCurrency(shippingFee)}</span>
+                    <span className="font-mono">{formatCurrency(safeShippingFee)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-baseline font-black text-sm text-[#241D42] pt-2 border-t border-[#DCD3F2]">
@@ -1286,9 +1348,10 @@ export const MobileInvoiceWizard: React.FC = () => {
               </label>
               <input
                 type="number"
+                min={0}
                 placeholder="۱۰۰۰۰۰۰"
                 value={customPrice || ''}
-                onChange={(e) => setCustomPrice(Number(e.target.value))}
+                onChange={(e) => setCustomPrice(Math.max(0, Number(e.target.value) || 0))}
                 className="w-full px-3 py-2.5 rounded-xl border border-[#E6E0F5] text-xs font-mono text-[#241D42] focus:outline-none focus:ring-2 focus:ring-[#7261DF]/20 focus:border-[#7261DF]"
               />
             </div>

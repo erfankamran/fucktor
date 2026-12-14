@@ -125,6 +125,16 @@ export class CustomerService {
       this.saveStore(list);
     }
   }
+
+  public recalculateStats(id: string, totalSpent: number, invoicesCount: number): void {
+    const list = this.getStore();
+    const index = list.findIndex((c) => c.id === id);
+    if (index !== -1) {
+      list[index].totalSpent = Math.max(0, totalSpent);
+      list[index].invoicesCount = Math.max(0, invoicesCount);
+      this.saveStore(list);
+    }
+  }
 }
 
 export const customerService = new CustomerService();

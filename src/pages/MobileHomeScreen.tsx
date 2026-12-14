@@ -168,7 +168,7 @@ export const MobileHomeScreen: React.FC = () => {
     },
   ];
 
-  const monogram = (business.name || 'ف').trim().charAt(0);
+  const monogram = (business.name || user.name || 'ف').trim().charAt(0) || 'ف';
 
   return (
     <div className="flex-1 bg-[#FAF8FF] pb-24" dir="rtl">
@@ -184,10 +184,12 @@ export const MobileHomeScreen: React.FC = () => {
           </div>
           <div className="min-w-0">
             <h1 className="text-sm font-black text-[#241D42] truncate leading-snug">
-              {business.name}
+              {business.name || 'نام فروشگاه را ثبت کنید'}
             </h1>
             <p className="text-[11px] text-[#6A608E] truncate">
-              {user.name} · {user.role}
+              {user.name
+                ? `${user.name}${user.role ? ` · ${user.role}` : ''}`
+                : 'برای تکمیل مشخصات فروشگاه لمس کنید'}
             </p>
           </div>
         </button>
